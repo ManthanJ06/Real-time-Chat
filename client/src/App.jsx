@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Chat from "./chat";
 
+const API_URL = import.meta.env.DEV
+  ? import.meta.env.VITE_LOCAL_API_URL
+  : import.meta.env.VITE_PROD_API_URL;
+
 function App() {
   const [user, setUser] = useState(null);
   const [mode, setMode] = useState("login"); // login | register
@@ -24,19 +28,23 @@ function App() {
       setLoading(true);
 
       if (mode === "login") {
-        const res = await axios.post(
-          "https://real-time-chat-vaoo.onrender.com/login",
-          {
-            username,
-            password,
-          },
-        );
+        // const res = await axios.post(
+        //   "https://real-time-chat-vaoo.onrender.com/login",
+        //   {
+        //     username,
+        //     password,
+        //   },
+        // );
+        const res = await axios.post(`${API_URL}/login`, {
+          username,
+          password,
+        });
 
         localStorage.setItem("token", res.data.token);
         localStorage.setItem("username", res.data.username);
         setUser(res.data.username);
       } else {
-        await axios.post("https://real-time-chat-vaoo.onrender.com/register", {
+        await axios.post(`${API_URL}/register`, {
           username,
           password,
         });
@@ -142,7 +150,7 @@ const styles = {
     display: "flex",
     justifyContent: "space-between",
     padding: "15px 30px",
-    background: "#2c3e50",
+    background: "#304457",
     color: "white",
     alignItems: "center",
   },
@@ -184,8 +192,12 @@ const styles = {
   },
 
   topbar: {
-    background: "#2c3e50",
+    background: "#4d6e8f",
     color: "white",
+    fontFamily: "Lucida Sans Unicode",
+    letterSpacing: "1.5px",
+    fontSize: "18px",
+    fontWeight: "bold",
     padding: "10px 20px",
     display: "flex",
     justifyContent: "space-between",

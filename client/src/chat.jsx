@@ -1,5 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import io from "socket.io-client";
+const API_URL = import.meta.env.DEV
+  ? import.meta.env.VITE_LOCAL_API_URL
+  : import.meta.env.VITE_PROD_API_URL;
 
 function Chat({ username }) {
   const socketRef = useRef(null);
@@ -12,23 +15,34 @@ function Chat({ username }) {
   const [messages, setMessages] = useState({});
 
   useEffect(() => {
-    const socket = io("https://real-time-chat-vaoo.onrender.com");
+    // const socket = io("https://real-time-chat-vaoo.onrender.com");
+    const socket = io(`${API_URL}`, {
+      auth: {
+        token: localStorage.getItem("token"),
+      },
+    });
     socketRef.current = socket;
+    socket.on("connect", () => {
+      console.log("Socket connected:", socket.id);
+    });
 
+    socket.on("connect_error", (err) => {
+      console.log("Socket connection error:", err.message);
+    });
     socket.emit("join", username);
 
     // ✅ FIXED MESSAGE HANDLING
-   socket.on("private message", (msg) => {
-     const { from, to, text } = msg;
+    socket.on("private message", (msg) => {
+      const { from, to, text } = msg;
 
-     // identify the other user correctly
-     const chatUser = from === username ? to : from;
+      // identify the other user correctly
+      const chatUser = from === username ? to : from;
 
-     setMessages((prev) => ({
-       ...prev,
-       [chatUser]: [...(prev[chatUser] || []), { user: from, text }],
-     }));
-   });
+      setMessages((prev) => ({
+        ...prev,
+        [chatUser]: [...(prev[chatUser] || []), { user: from, text }],
+      }));
+    });
     socket.on("users", (list) => {
       const filtered = list.filter((u) => u !== username);
       setUsers(filtered);
@@ -41,37 +55,41 @@ function Chat({ username }) {
   }, [username]);
 
   // ✅ SEND MESSAGE (NO DUPLICATE ADD)
-const sendMessage = (e) => {
-  e.preventDefault();
+  const sendMessage = (e) => {
+    e.preventDefault();
 
-  console.log("SENDING:", message, "TO:", selectedUser); // 🔥 DEBUG
+    console.log("SENDING:", message, "TO:", selectedUser); // 🔥 DEBUG
 
-  if (!message.trim() || !selectedUser) {
-    console.log("BLOCKED SEND");
-    return;
-  }
+    if (!message.trim() || !selectedUser) {
+      console.log("BLOCKED SEND");
+      return;
+    }
 
-  socketRef.current.emit("private message", {
-    from: username,
-    to: selectedUser,
-    text: message,
-  });
+    socketRef.current.emit("private message", {
+      from: username,
+      to: selectedUser,
+      text: message,
+    });
 
-  setMessage("");
-};
+    setMessage("");
+  };
 
   const currentMessages = messages[selectedUser] || [];
 
   return (
     <div style={{ display: "flex", height: "90vh" }}>
       {/* USERS */}
-      <div className="users"
+      <div
+        className="users"
         style={{
           width: "25%",
           background: "#2c3e50",
           color: "white",
           padding: "10px",
-          
+          fontFamily: "Lucida Sans Unicode",
+          letterSpacing: "1px",
+          fontSize: "16px",
+          fontWeight: "bold",
         }}
       >
         <h3>Users</h3>

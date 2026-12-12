@@ -72,6 +72,7 @@ app.post("/login", async (req, res) => {
 
 // SOCKET SERVER
 // SOCKET SERVER
+
 const server = http.createServer(app);
 
 const io = new Server(server, {
@@ -80,48 +81,60 @@ const io = new Server(server, {
   },
 });
 
-let users = {}; // username -> socket.id
+let users = {}; // username -> Set of socket IDs
 
 io.on("connection", (socket) => {
   console.log("Connected:", socket.id);
 
-  // ✅ JOIN (THIS WAS MISSING 🔥)
+  // JOIN
   socket.on("join", (username) => {
     socket.username = username;
-    users[username] = socket.id;
 
-    console.log("User joined:", username);
+    if (!users[username]) {
+      users[username] = new Set();
+    }
 
-    // send updated user list
+    users[username].add(socket.id);
+
+    console.log("User joined:", username, socket.id);
+
     io.emit("users", Object.keys(users));
   });
 
-  // ✅ PRIVATE MESSAGE
+  // PRIVATE MESSAGE
   socket.on("private message", ({ from, to, text }) => {
     console.log("MESSAGE:", from, "->", to, ":", text);
 
-    const target = users[to];
     const msg = { from, to, text };
 
-    if (target) {
-      io.to(target).emit("private message", msg);
+    if (users[to]) {
+      users[to].forEach((socketId) => {
+        io.to(socketId).emit("private message", msg);
+      });
     }
 
-    // send back to sender
+    // Send back to sender
     socket.emit("private message", msg);
   });
 
-  // ✅ DISCONNECT
+  // DISCONNECT
   socket.on("disconnect", () => {
     console.log("Disconnected:", socket.username);
 
-    if (socket.username) {
-      delete users[socket.username];
+    const username = socket.username;
+
+    if (username && users[username]) {
+      users[username].delete(socket.id);
+
+      if (users[username].size === 0) {
+        delete users[username];
+      }
     }
 
     io.emit("users", Object.keys(users));
   });
 });
+
 const PORT = process.env.PORT || 5000;
 // START SERVER
 server.listen(PORT, () => {
