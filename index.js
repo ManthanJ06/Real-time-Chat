@@ -6,6 +6,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { Server } = require("socket.io");
 const dotenv = require("dotenv");
+const rateLimit = require("express-rate-limit");
 dotenv.config();
 
 const app = express();
@@ -29,9 +30,19 @@ const User = mongoose.model("User", {
   username: String,
   password: String,
 });
+//Implemented rate limiting (prevents brute force attakcs)
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 5, // Maximum 5 requests
+  message: {
+    message: "Too many login attempts. Please try again after 15 minutes.",
+  },
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+});
 
 app.get("/", (req, res) => {
-  res.send("Backend is running 🚀");
+  res.send("Backend is running...");
 });
 
 // REGISTER
