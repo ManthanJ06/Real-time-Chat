@@ -53,7 +53,7 @@ function App() {
         setMode("login");
       }
     } catch (err) {
-      alert(err.response?.data || "Error");
+      alert(err.response?.data?.message || err.message || "Error");
     } finally {
       setLoading(false);
     }
