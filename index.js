@@ -9,6 +9,8 @@ const dotenv = require("dotenv");
 const rateLimit = require("express-rate-limit");
 dotenv.config();
 
+const getBotResponse = require("./chatbot");
+
 const app = express();
 app.use(express.json());
 app.use(
@@ -63,7 +65,7 @@ app.post("/register", async (req, res) => {
 });
 
 // LOGIN
-app.post("/login", async (req, res) => {
+app.post("/login", loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body;
 
@@ -79,6 +81,19 @@ app.post("/login", async (req, res) => {
   } catch (err) {
     res.status(500).send("Server error");
   }
+});
+app.post("/chatbot", (req, res) => {
+  const { message } = req.body;
+
+  if (!message) {
+    return res.status(400).json({
+      message: "Message is required",
+    });
+  }
+
+  const reply = getBotResponse(message);
+
+  res.json({ reply });
 });
 
 // SOCKET SERVER

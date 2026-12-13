@@ -43,28 +43,40 @@ function Chat({ username }) {
         [chatUser]: [...(prev[chatUser] || []), { user: from, text }],
       }));
     });
-    socket.on("users", (list) => {
-      const filtered = list.filter((u) => u !== username);
-      setUsers(filtered);
+   socket.on("users", (list) => {
+     const filtered = list.filter((u) => u !== username);
 
-      // auto-select safely
-      setSelectedUser((prev) => prev || filtered[0] || null);
-    });
+     // Add chatbot to the users list
+     const updatedUsers = [...filtered, "ChatApp Bot"];
+
+     setUsers(updatedUsers);
+
+     // Auto-select first user
+     setSelectedUser((prev) => prev || updatedUsers[0] || null);
+   });
 
     return () => socket.disconnect();
   }, [username]);
 
-  // ✅ SEND MESSAGE (NO DUPLICATE ADD)
-  const sendMessage = (e) => {
+  // SEND MESSAGE
+  const sendMessage = async (e) => {
     e.preventDefault();
 
-    console.log("SENDING:", message, "TO:", selectedUser); // 🔥 DEBUG
+    console.log("SENDING:", message, "TO:", selectedUser);
 
     if (!message.trim() || !selectedUser) {
       console.log("BLOCKED SEND");
       return;
     }
 
+    // If selected user is chatbot
+    if (selectedUser === "ChatApp Bot") {
+      await sendBotMessage(message);
+      setMessage("");
+      return;
+    }
+
+    // Normal user-to-user messaging
     socketRef.current.emit("private message", {
       from: username,
       to: selectedUser,
@@ -72,6 +84,40 @@ function Chat({ username }) {
     });
 
     setMessage("");
+  };
+  const sendBotMessage = async (message) => {
+    try {
+      // 1. Add user's message to chat
+      setMessages((prev) => ({
+        ...prev,
+        [selectedUser]: [
+          ...(prev[selectedUser] || []),
+          { user: username, text: message },
+        ],
+      }));
+
+      // 2. Send message to backend
+      const res = await fetch(`${API_URL}/chatbot`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message }),
+      });
+
+      const data = await res.json();
+
+      // 3. Add bot's reply to chat
+      setMessages((prev) => ({
+        ...prev,
+        [selectedUser]: [
+          ...(prev[selectedUser] || []),
+          { user: "ChatApp Bot", text: data.reply },
+        ],
+      }));
+    } catch (error) {
+      console.error("Chatbot error:", error);
+    }
   };
 
   const currentMessages = messages[selectedUser] || [];
