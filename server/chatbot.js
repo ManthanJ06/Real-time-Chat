@@ -5,7 +5,7 @@ const rules = [
   },
   {
     keywords: ["name", "what is your Name", "who are you"],
-    response: "I am a Manthan designed to assist you with your queries.",
+    response: "I am a MJ designed to assist you with your basic queries.",
   },
   {
     keywords: ["register", "signup", "sign up"],

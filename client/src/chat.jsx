@@ -70,7 +70,7 @@ function Chat({ username }) {
     }
 
     // If selected user is chatbot
-    if (selectedUser === "ChatApp Bot") {
+    if (selectedUser === "ChatBot") {
       await sendBotMessage(message);
       setMessage("");
       return;

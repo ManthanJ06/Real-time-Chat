@@ -25,7 +25,7 @@ function App() {
     }
 
     try {
-      setLoading(true);
+      setLoading(true);  
 
       if (mode === "login") {
         // const res = await axios.post(

@@ -8,8 +8,8 @@ const { Server } = require("socket.io");
 const dotenv = require("dotenv");
 const rateLimit = require("express-rate-limit");
 dotenv.config();
-
-const getBotResponse = require("./chatbot");
+const User = require("./models/user");  // mongoose model for User
+const getBotResponse = require("./chatbot.js");
 
 const app = express();
 app.use(express.json());
@@ -27,11 +27,7 @@ mongoose
   .connect(uri)
   .then(() => console.log("✅ MongoDB Atlas Connected"))
   .catch((err) => console.log("❌ Connection Error:", err));
-// USER MODEL
-const User = mongoose.model("User", {
-  username: String,
-  password: String,
-});
+
 //Implemented rate limiting (prevents brute force attakcs)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -42,6 +38,15 @@ const loginLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
 });
+
+app.get("/users", async(req,res)=>{
+  try{
+  const users = await User.find({}, 'username'); // Fetch only usernames
+  res.status(200).json(users);
+  }catch(err){
+    res.status(500).send("Server error");
+  }
+})
 
 app.get("/", (req, res) => {
   res.send("Backend is running...");
