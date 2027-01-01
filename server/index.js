@@ -8,6 +8,8 @@ const { Server } = require("socket.io");
 const dotenv = require("dotenv");
 const rateLimit = require("express-rate-limit");
 dotenv.config();
+const User = require("./models/user");  // mongoose model for User
+const getBotResponse = require("./chatbot.js");
 
 const app = express();
 app.use(express.json());
@@ -25,12 +27,8 @@ mongoose
   .connect(uri)
   .then(() => console.log("✅ MongoDB Atlas Connected"))
   .catch((err) => console.log("❌ Connection Error:", err));
-// USER MODEL
-const User = mongoose.model("User", {
-  username: String,
-  password: String,
-});
-//Implemented rate limiting (prevents brute force attakcs)
+
+//Implemented rate limiting (prevents brute force attakcs) 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 5, // Maximum 5 requests
@@ -40,6 +38,15 @@ const loginLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
 });
+
+app.get("/users", async(req,res)=>{
+  try{
+  const users = await User.find({}, 'username'); // Fetch only usernames
+  res.status(200).json(users);
+  }catch(err){
+    res.status(500).send("Server error");
+  }
+})
 
 app.get("/", (req, res) => {
   res.send("Backend is running...");
@@ -56,17 +63,17 @@ app.post("/register", async (req, res) => {
     const hashed = await bcrypt.hash(password, 10);
     await new User({ username, password: hashed }).save();
 
-    res.send("Registered");
+    res.status(201).send("Registered");
   } catch (err) {
     res.status(500).send("Server error");
   }
 });
 
 // LOGIN
-app.post("/login", async (req, res) => {
+app.post("/login", loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body;
-
+    console.log(req.body);
     const user = await User.findOne({ username });
     if (!user) return res.status(400).send("User not found");
 
@@ -75,13 +82,25 @@ app.post("/login", async (req, res) => {
 
     const token = jwt.sign({ username }, process.env.JWT_SECRET);
 
-    res.send({ token, username });
+    res.status(200).send({ token, username });
   } catch (err) {
     res.status(500).send("Server error");
   }
 });
+app.post("/chatbot", (req, res) => {
+  const { message } = req.body;
 
-// SOCKET SERVER
+  if (!message) {
+    return res.status(400).json({
+      message: "Message is required",
+    });
+  }
+
+  const reply = getBotResponse(message);
+
+  res.json({ reply });
+});
+
 // SOCKET SERVER
 
 const server = http.createServer(app);

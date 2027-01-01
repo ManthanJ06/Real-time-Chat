@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "server": "node index.js",
-    "client": "npm run dev --prefix client",
+    "client": "npm run dev --prefix ../client",
     "dev": "concurrently \"npm run server\" \"npm run client\""
   },
   "dependencies": {
