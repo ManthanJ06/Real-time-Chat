@@ -12,7 +12,7 @@ function App() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-
+console.log(import.meta.env);
   useEffect(() => {
     const savedUser = localStorage.getItem("username");
     if (savedUser) setUser(savedUser);
@@ -44,13 +44,18 @@ function App() {
         localStorage.setItem("username", res.data.username);
         setUser(res.data.username);
       } else {
-        await axios.post(`${API_URL}/register`, {
+        let resp=await axios.post(`${API_URL}/register`, {
           username,
           password,
         });
 
-        alert("Registered! Now login");
-        setMode("login");
+        if (resp.status == 201) {
+          setUsername("")
+          setPassword("")
+          alert("Registered! Now login");
+          setMode("login");
+        }
+        
       }
     } catch (err) {
       alert(err.response?.data?.message || err.message || "Error");
