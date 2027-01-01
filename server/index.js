@@ -132,20 +132,43 @@ io.on("connection", (socket) => {
   });
 
   // PRIVATE MESSAGE
-  socket.on("private message", ({ from, to, text }) => {
-    console.log("MESSAGE:", from, "->", to, ":", text);
+  
+socket.on("private message", ({ from, to, text }) => {
+  console.log("MESSAGE:", from, "->", to, ":", text);
 
-    const msg = { from, to, text };
+  const msg = { from, to, text };
 
-    if (users[to]) {
-      users[to].forEach((socketId) => {
-        io.to(socketId).emit("private message", msg);
-      });
-    }
+  // Check whether the recipient is ChatApp Bot
+  if (to === "ChatApp Bot") {
+    // Generate bot response
+    const reply = getBotResponse(text);
 
-    // Send back to sender
+    // Send original message back to sender
     socket.emit("private message", msg);
-  });
+
+    // Create bot response message
+    const botMsg = {
+      from: "ChatApp Bot",
+      to: from,
+      text: reply,
+    };
+
+    // Send bot response to sender
+    socket.emit("private message", botMsg);
+
+    return;
+  }
+
+  // Normal private messaging
+  if (users[to]) {
+    users[to].forEach((socketId) => {
+      io.to(socketId).emit("private message", msg);
+    });
+  }
+
+  // Send message back to sender
+  socket.emit("private message", msg);
+});
 
   // DISCONNECT
   socket.on("disconnect", () => {
